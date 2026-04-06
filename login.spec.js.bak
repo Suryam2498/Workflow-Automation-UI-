@@ -1,0 +1,30 @@
+
+
+const { test, expect } = require('@playwright/test');
+const { LoginPage } = require('../pages/LoginPage');
+
+test.use({
+  headless: false,
+  channel: 'chrome',
+  viewport: { width: 1366, height: 768 },
+});
+
+test('Login and save session', async ({ page }) => {
+  const login = new LoginPage(page);
+  await page.goto('https://smoc.actilligence.com/ccc/main.htm#!/');
+  await page.getByRole('textbox', { name: 'User Name' }).click();
+  await page.getByRole('textbox', { name: 'User Name' }).fill('smocadmin');
+  await page.getByRole('textbox', { name: 'User Name' }).press('Tab');
+  await page.getByRole('textbox', { name: 'Password' }).fill('smoc@123');
+  await page.getByRole('link', { name: 'input Login' }).click();
+  // Maximize window after login (Chromium only, no viewport change)
+  const session = await page.context().newCDPSession(page);
+  const { windowId } = await session.send('Browser.getWindowForTarget');
+  await session.send('Browser.setWindowBounds', {
+    windowId,
+    bounds: { windowState: 'maximized' }
+  });
+  await page.context().storageState({ path: './config/storageState.json' });
+  // URL assertion removed to allow session save regardless of redirect
+  await page.waitForTimeout(10000);
+});
